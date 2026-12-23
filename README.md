@@ -1,12 +1,22 @@
+# Rafiya Afroz — Architecture portfolio
+
+The portfolio home is `public/index.html`. The project categories are independent pages: Residence, High-rise, Urban, Housing, Institutions (School and Auditorium), Commercial (Hotel), and Thesis.
+
+The supplied portrait is the actual photo in `public/assets/portfolio/rafiya-afroz.webp`. The LinkedIn link is provided by the portfolio owner’s collaborator. No unverified employment, project, or academic credentials are included. Non-thesis categories are intentionally unpopulated until the corresponding project files are supplied.
+
+The complete KEPZ thesis is under `public/thesis/`; its old routes redirect to the nested routes. All previous geometry, renders, drawings, links and 16 model options remain intact. Shared portfolio styling and navigation behaviour are in `public/portfolio.css` and `public/portfolio.js`. To add work, add project cards to the appropriate category page and put the approved project images and documents under a new folder in `public/assets/`. Empty category pages have noindex metadata until work is added.
+
+## KEPZ thesis — original development documentation
+
 # KEPZ Tech University — façade study
 
-Thesis project by Rafia Afroz, with AI-assisted facade explorations. The site compares the native slab geometry, Option A, Option B, and three refinements (B1 deep shade, B2 framed light, B3 sculptural arrival).
+Thesis project by Rafiya Afroz, with AI-assisted facade explorations. The site compares the native slab geometry, Option A, Option B, and three refinements (B1 deep shade, B2 framed light, B3 sculptural arrival).
 
 Vercel serves the dependency-free static contents of `public/`. The viewer uses WebGL2 with a software rasterizer fallback.
 
 ## Source and derived files
 
-- `public/source/AFROZ.skp` and `public/source/thesis lvl 8 Dwg.dwg`: original source CAD files from Rafia's Drive folder. `site-plan-original.webp`: attached photograph.
+- `public/source/AFROZ.skp` and `public/source/thesis lvl 8 Dwg.dwg`: original source CAD files from Rafiya's Drive folder. `site-plan-original.webp`: attached photograph.
 - `public/assets/site-plan.svg` and `site-plan.dxf`: semantic hand-trace of the photographed drawing, not measured or georeferenced. DXF drawing units are unspecified.
 - `public/source/site-plan-interpretation.blend`: independent diagrammatic relief model; not the slab model.
 - `public/source/variant-*.blend`: editable Blender scenes, derived from the original slab geometry. Proposed facade dimensions require orientation, programme, detailing, thermal and structural verification.
@@ -16,13 +26,13 @@ Rafia has given permission to publish the original thesis drawings and models. N
 
 ## Concept C — Learning terraces
 
-Current design after Rafia's review of Option B. Default interactive view loads the compressed triangle mesh exported from the same Blender model used for the nine render views. The source slab elevations are shifted by +1.2192 m. Conceptual additions include multi-floor frames, terracotta shading, three capped junctions with intermediate learning terraces, two split-level courtyards, and a raised entry plaza with reflecting pools. The CAD site linework embedded in the SKP was recovered and approximately rotated/translated into slab coordinate space; the public/semi-public courtyard allocation is a working interpretation. The SVG diagrams are annotated concept drawings, not verified survey/construction drawings. Dimensions, support, fire egress, accessible circulation, rain protection and drainage need architectural coordination.
+Current design after Rafiya's review of Option B. Default interactive view loads the compressed triangle mesh exported from the same Blender model used for the nine render views. The source slab elevations are shifted by +1.2192 m. Conceptual additions include multi-floor frames, terracotta shading, three capped junctions with intermediate learning terraces, two split-level courtyards, and a raised entry plaza with reflecting pools. The CAD site linework embedded in the SKP was recovered and approximately rotated/translated into slab coordinate space; the public/semi-public courtyard allocation is a working interpretation. The SVG diagrams are annotated concept drawings, not verified survey/construction drawings. Dimensions, support, fire egress, accessible circulation, rain protection and drainage need architectural coordination.
 
 Current model: `public/source/concept-C-learning-terraces.blend`. Renders, annotated plans, conceptual section and compressed mesh: `public/assets/concept-c/`. Earlier designs are retained as an archive.
 
 ## D1–D3 — Lines and planes
 
-Three alternative spatial compositions respond to Rafia's second critique. All use the original slab geometry and Concept C site design (+4 ft building datum), and add roof-plane completions and exterior framework for five highlighted junction groups. The roof plates are proposed architectural envelope, not additional enclosed floors. D1 uses continuous bronze ribbons, D2 asymmetrical terracotta/stone planes, D3 green porous screens. The roof comparison uses extracted source slab polygons, retaining the original roof skylight and the sloping perimeter. D2 is a working recommendation, not a final selection.
+Three alternative spatial compositions respond to Rafiya's second critique. All use the original slab geometry and Concept C site design (+4 ft building datum), and add roof-plane completions and exterior framework for five highlighted junction groups. The roof plates are proposed architectural envelope, not additional enclosed floors. D1 uses continuous bronze ribbons, D2 asymmetrical terracotta/stone planes, D3 green porous screens. The roof comparison uses extracted source slab polygons, retaining the original roof skylight and the sloping perimeter. D2 is a working recommendation, not a final selection.
 
 Each option has an editable Blender file and a matching compressed triangle mesh, and six matched visualizations in `public/assets/compositions/`. Campus axonometric views are Blender Cycles renders; other views are depth-buffered shaded renders of the same exported actual geometry, with the elevation isolating the academic bar. The repository retains all previous options. Exact CAD registration, support, headroom, internal circulation, accessibility, egress, and drainage remain subject to architectural validation.
 

@@ -1,1 +1,39 @@
-{"framework":null,"outputDirectory":"public","buildCommand":null,"installCommand":null,"cleanUrls":true}
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "buildCommand": null,
+  "installCommand": null,
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/elevations",
+      "destination": "/thesis/elevations",
+      "permanent": false
+    },
+    {
+      "source": "/plazas",
+      "destination": "/thesis/plazas",
+      "permanent": false
+    },
+    {
+      "source": "/campus",
+      "destination": "/thesis/campus",
+      "permanent": false
+    },
+    {
+      "source": "/model",
+      "destination": "/thesis/model",
+      "permanent": false
+    },
+    {
+      "source": "/archive",
+      "destination": "/thesis/archive",
+      "permanent": false
+    },
+    {
+      "source": "/files",
+      "destination": "/thesis/files",
+      "permanent": false
+    }
+  ]
+}
