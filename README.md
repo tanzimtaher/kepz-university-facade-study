@@ -13,3 +13,9 @@ Vercel serves the dependency-free static contents of `public/`. The viewer uses 
 - `study/`: trace, export and render scripts, and proposed variant parameters. Render scripts expect geometry.json and output folders in their working directory; the deployed geometry.bin is gzip-compressed JSON.
 
 Raffia has given permission to publish the original thesis drawings and models. No general open-source or copyright licence is granted. Meier's buildings are precedents only; these are independent design interpretations, not works by Richard Meier.
+
+## Concept C — Learning terraces
+
+Current design after Raffia's review of Option B. Default interactive view loads the compressed triangle mesh exported from the same Blender model used for the nine render views. The source slab elevations are shifted by +1.2192 m. Conceptual additions include multi-floor frames, terracotta shading, three capped junctions with intermediate learning terraces, two split-level courtyards, and a raised entry plaza with reflecting pools. The CAD site linework embedded in the SKP was recovered and approximately rotated/translated into slab coordinate space; the public/semi-public courtyard allocation is a working interpretation. The SVG diagrams are annotated concept drawings, not verified survey/construction drawings. Dimensions, support, fire egress, accessible circulation, rain protection and drainage need architectural coordination.
+
+Current model: `public/source/concept-C-learning-terraces.blend`. Renders, annotated plans, conceptual section and compressed mesh: `public/assets/concept-c/`. Earlier designs are retained as an archive.

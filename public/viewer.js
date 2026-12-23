@@ -1,6 +1,7 @@
 (async () => {
 const root=document.getElementById('kepz-3d'),canvas=root.querySelector('canvas'),note=root.querySelector('#kepz-note');
-const data=await fetch('/assets/geometry.bin').then(async r=>{if(!r.ok)throw new Error('Model data could not be loaded');return JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text())});
+const load=async url=>{const r=await fetch(url);if(!r.ok)throw new Error('Model data could not be loaded');return JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text())};
+const [data,concept]=await Promise.all([load('/assets/geometry.bin'),load('/assets/concept-c/concept-c.bin')]);
 const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true});
 const ctx=gl?null:canvas.getContext('2d',{alpha:false});
 if(!gl&&!ctx)throw new Error('No graphics context available');
@@ -39,9 +40,14 @@ function tree(x,y,height=5.5){
  const pts=[],r=height*.35,z=height*.72,clr=[.27,.46,.30];for(let i=0;i<10;i++){let a=i*Math.PI/5;pts.push([x+Math.cos(a)*r,y+Math.sin(a)*r,z]);}
  for(let i=0;i<10;i++){tri([x,y,z+height*.32],pts[i],pts[(i+1)%10],clr);tri([x,y,z-height*.27],pts[(i+1)%10],pts[i],clr);}
 }
-let mode=2,yaw=-1.08,elev=.42,zoom=1,target=[87,77,10];
-const labels=['Original source model · native slab and structural faces','A · regular white grid and window fins','B · deeper shade fins and recessed glazing','B1 · stronger shade and deeper recess','B2 · wide framed glazed portal','B3 · sheltered sculptural arrival'];
+let mode=6,yaw=-1.08,elev=.42,zoom=1,target=[87,77,10];
+const labels=['Original source model · native slab and structural faces','A · regular white grid and window fins','B · deeper shade fins and recessed glazing','B1 · stronger shade and deeper recess','B2 · wide framed glazed portal','B3 · sheltered sculptural arrival','C · Learning terraces · three covered junctions and +4 ft campus datum'];
+let cMesh=null;
 function build(){
+ if(mode===6){
+  if(!cMesh){let total=0;const groups=concept.groups.map(g=>{const a=decode(g.tri);total+=a.length*2;return [a,g.color]});cMesh=new Float32Array(total);let j=0;for(const [a,c] of groups)for(let i=0;i<a.length;i+=3){cMesh[j++]=a[i]/100;cMesh[j++]=a[i+1]/100;cMesh[j++]=a[i+2]/100;cMesh[j++]=c[0];cMesh[j++]=c[1];cMesh[j++]=c[2];}}
+  mesh=cMesh;count=mesh.length/6;if(gl){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);}note.textContent=labels[mode];draw();return;
+ }
  xyz=[];
  box(87,77,-.62,203,181,1,1,0,0,1,ground);
  // Schematic landscape in the open courts only (not an imported landscape plan).
@@ -141,8 +147,12 @@ function renderFrame(){
  gl.drawArrays(gl.TRIANGLES,0,count);
 }
 const views={court:[-1.08,.48,1.35,[87,77,10]],opposite:[2.18,.48,1.39,[87,77,10]],long:[1.57,.065,2.0,[65,137,15]],top:[-1.57,1.565,1.13,[87,77,0]],detail:[1.52,.12,4.6,[66,153,14]],reset:[-1.08,.48,1.35,[87,77,10]]};
-root.querySelectorAll('[data-mode]').forEach(el=>el.addEventListener('click',()=>{mode=Number(el.dataset.mode);root.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===el)));build();}));
-root.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>{[yaw,elev,zoom,target]=views[el.dataset.view];draw();}));
+const viewsC={reset:[-1.08,.55,1.24,[85,82,8]],court:[-1.08,.55,1.24,[85,82,8]],opposite:[2.18,.48,1.16,[85,82,8]],site:[-1.08,.68,.81,[85,24,6]],top:[-Math.PI/2,1.565,.81,[85,24,0]],arrival:[-1.43,.40,3.0,[28,35,4]],courtA:[-1.08,.47,2.4,[60,113,7]],courtB:[-1.08,.50,2.7,[119,67,5]],j1:[-1.10,.42,4.0,[20,138,11]],j2:[-1.08,.43,4.2,[24,83,9]],j3:[-1.08,.40,4,[152,33,9]],long:[-1.57,.06,1.8,[84,91,14]],detail:[-1.2,.18,4.0,[66,132,15]]};
+function camera(k){const v=(mode===6?viewsC:views)[k];if(v){[yaw,elev,zoom,target]=v;draw();}}
+function changeMode(n){const changed=(n===6)!==(mode===6);mode=n;root.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(Number(x.dataset.mode)===mode)));root.querySelectorAll('[data-c-only]').forEach(x=>x.hidden=mode!==6);if(changed)camera('reset');build();}
+root.querySelectorAll('[data-mode]').forEach(el=>el.addEventListener('click',()=>changeMode(Number(el.dataset.mode))));
+root.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>camera(el.dataset.view)));
+document.querySelectorAll('[data-switch]').forEach(el=>el.addEventListener('click',()=>{changeMode(Number(el.dataset.switch));if(el.dataset.camera)camera(el.dataset.camera);}));
 root.querySelectorAll('[data-zoom]').forEach(el=>el.addEventListener('click',()=>{zoom=Math.min(12,Math.max(.5,zoom*(el.dataset.zoom==='in'?1.25:.8)));draw();}));
 let drag=null;
 canvas.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);});
@@ -150,5 +160,5 @@ canvas.addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-drag[0])*.009
 canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.min(12,Math.max(.5,zoom*Math.exp(-e.deltaY*.001)));draw();},{passive:false});
 new ResizeObserver(draw).observe(canvas);
-[yaw,elev,zoom,target]=views.reset;build();
-})().catch(error=>{console.error(error);const root=document.getElementById('kepz-3d');root.querySelector('canvas').style.display='none';const im=root.querySelector('#kepz-static');im.hidden=false;im.style.display='block';im.src='/assets/campus.webp';root.querySelector('#kepz-error').hidden=false;root.querySelectorAll('button').forEach(b=>b.disabled=true);});
+[yaw,elev,zoom,target]=viewsC.reset;build();
+})().catch(error=>{console.error(error);const root=document.getElementById('kepz-3d');root.querySelector('canvas').style.display='none';const im=root.querySelector('#kepz-static');im.hidden=false;im.style.display='block';im.src='/assets/concept-c/academic-axon.webp';root.querySelector('#kepz-error').hidden=false;root.querySelectorAll('button').forEach(b=>b.disabled=true);});
