@@ -1,0 +1,110 @@
+(async () => {
+const root=document.getElementById('kepz-3d'),canvas=root.querySelector('canvas'),note=root.querySelector('#kepz-note');
+const data=await fetch('/assets/geometry.bin').then(async r=>{if(!r.ok)throw new Error('Model data could not be loaded');return JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text())});
+const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true});
+if(!gl){root.querySelector('#kepz-error').hidden=false;canvas.style.display='none';const im=root.querySelector('#kepz-static');im.hidden=false;im.style.display='block';im.src='/assets/campus.webp';root.querySelectorAll('button').forEach(b=>b.disabled=true);return;}
+const vert=`#version 300 es
+precision highp float;
+in vec3 pos;in vec3 col;
+uniform vec3 rightV, upV, camV,target;
+uniform vec2 scale;
+out vec3 world;out vec3 tint;
+void main(){vec3 d=pos-target;world=pos;tint=col;gl_Position=vec4(dot(d,rightV)/scale.x,dot(d,upV)/scale.y,-dot(d,camV)/400.,1.);}`;
+const frag=`#version 300 es
+precision highp float;
+in vec3 world;in vec3 tint;out vec4 outColor;
+void main(){vec3 n=normalize(cross(dFdx(world),dFdy(world)));vec3 light=normalize(vec3(-0.65,-0.5,0.95));float lum=.64+.36*max(dot(n,light),0.);float ao=.94+.06*clamp(world.z/12.,0.,1.);outColor=vec4(tint*lum*ao,1.);}`;
+function shader(kind,source){const s=gl.createShader(kind);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vert));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,frag));gl.linkProgram(program);gl.useProgram(program);
+const loc={};['rightV','upV','camV','target','scale'].forEach(k=>loc[k]=gl.getUniformLocation(program,k));
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);const p=gl.getAttribLocation(program,'pos'),c=gl.getAttribLocation(program,'col');gl.enableVertexAttribArray(p);gl.enableVertexAttribArray(c);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(c,3,gl.FLOAT,false,24,12);
+gl.enable(gl.DEPTH_TEST);
+const decode=v=>new Int16Array(Uint8Array.from(atob(v),c=>c.charCodeAt(0)).buffer);const original=decode(data.base),proposal=decode(data.proposal);
+const ground=[.81,.82,.79],concrete=[.95,.95,.93],white=[.985,.979,.951],spandrel=[.94,.94,.91],glass=[.30,.45,.48],glazed=[.42,.57,.58],joint=[.74,.76,.75],frame=[.69,.74,.75],lawn=[.64,.72,.56],paving=[.84,.82,.76],shade=[.87,.88,.84];
+let xyz=[],count=0;
+const faceIds=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]];
+function tri(a,b,c,clr){xyz.push(...a,...clr,...b,...clr,...c,...clr);}
+function box(x,y,z,w,depth,h,dx,dy,nx,ny,clr){
+ if(w<=0||h<=0||depth<=0)return;
+ const v=[];for(const zz of [-1,1])for(const [u,vv] of [[-1,-1],[1,-1],[1,1],[-1,1]])v.push([x+u*w/2*dx+vv*depth/2*nx,y+u*w/2*dy+vv*depth/2*ny,z+zz*h/2]);
+ for(const [a,b,c,d] of faceIds){tri(v[a],v[b],v[c],clr);tri(v[a],v[c],v[d],clr);}
+}
+function tree(x,y,height=5.5){
+ box(x,y,height*.31,.22,.22,height*.62,1,0,0,1,[.39,.33,.23]);
+ const pts=[],r=height*.35,z=height*.72,clr=[.27,.46,.30];for(let i=0;i<10;i++){let a=i*Math.PI/5;pts.push([x+Math.cos(a)*r,y+Math.sin(a)*r,z]);}
+ for(let i=0;i<10;i++){tri([x,y,z+height*.32],pts[i],pts[(i+1)%10],clr);tri([x,y,z-height*.27],pts[(i+1)%10],pts[i],clr);}
+}
+let mode=2,yaw=-1.08,elev=.42,zoom=1,target=[87,77,10];
+const labels=['Original source model · native slab and structural faces','A · regular white grid and window fins','B · deeper shade fins and recessed glazing'];
+function build(){
+ xyz=[];
+ box(87,77,-.62,203,181,1,1,0,0,1,ground);
+ // Schematic landscape in the open courts only (not an imported landscape plan).
+ box(62,112,-.04,61,34,.12,1,0,0,1,lawn);
+ box(109,63,-.04,45,40,.12,1,0,0,1,lawn);
+ box(95,93,-.02,108,4,.12,1,0,0,1,paving);
+ for(const [x,y] of [[42,116],[82,118],[43,104],[75,102],[100,76],[123,72],[111,52],[134,54],[9,50],[180,65],[180,90],[130,144],[4,72]])tree(x,y,5.5);
+ const source=mode===0?original:proposal;for(let i=0;i<source.length;i+=3)xyz.push(source[i]/100,source[i+1]/100,source[i+2]/100,...concrete);
+ if(mode)for(const b of data.bays){
+  const [x,y,dx,dy,nx,ny,w,z0,z1,type,lvl]=b,H=z1-z0;
+  const add=(u,dep,z,width,depth,height,color)=>box(x+u*dx+dep*nx,y+u*dy+dep*ny,z,width,depth,height,dx,dy,nx,ny,color);
+  const tropical=mode===2,shallow=type===1||type===2||type===5;
+  if(type===3){add(0,-.12,(z0+z1)/2,w,.34,H,white);continue;}
+  if(type===0){
+   // Recessed ground floor, white pilotis and an opening at courtyard paths.
+   add(0,-.40,z1-.32,w,.38,.54,white);
+   const open=(Math.abs(x-62)<2.5&&y>55&&y<100)||(Math.abs(x-109)<2.5&&y>95&&y<125);
+   if(!open)add(0,-.54,(z0+z1-.62)/2,w-.14,.14,H-.72,glazed);
+   add(-w/2+.18,-.12,(z0+z1)/2,.35,.56,H,white);
+   if(!open)add(.0,-.44,(z0+z1-.72)/2,.055,.12,H-.72,frame);
+   continue;
+  }
+  if(type===2){
+   add(0,-.38,(z0+z1)/2,w-.06,.12,H-.05,glazed);
+   add(-w/2+.08,-.17,(z0+z1)/2,.15,.30,H,white);
+   add(.0,-.19,(z0+z1)/2,.07,.19,H,frame);
+   add(0,-.12,z1-.12,w,.28,.24,white);
+   if(tropical)add(0,.16,z1-.16,w,.78,.17,white);
+   continue;
+  }
+  let sill=shallow?.52:.92,head=shallow?.42:.49;
+  let recess=tropical?.42:.24, fin=tropical?(shallow?.65:1.10):(shallow?.32:.62);
+  if(type===5){sill=.48;head=.32;}
+  add(0,-.06,z0+sill/2,w-.025,.30,sill,white);
+  add(0,-.06,z1-head/2,w-.025,.30,head,white);
+  add(0,-recess,(z0+sill+z1-head)/2,w-.10,.10,H-sill-head,shallow?glazed:glass);
+  add(-w/2+.14,-.05,(z0+z1)/2,.30,.44,H,white);
+  add(0,-recess+.07,(z0+sill+z1-head)/2,.055,.13,H-sill-head,frame);
+  add(0,-recess+.07,z0+sill+(H-sill-head)*.64,w-.19,.12,.055,frame);
+  add(-w/2+.16,fin/2-.12,(z0+sill+z1-head)/2,.19,fin,H-sill-head,white);
+  if(tropical){
+   add(0,.25,z1-.20,w-.025,shallow?.70:1.10,.19,white);
+  } else if(!shallow)add(0,.12,z1-.18,w-.025,.55,.16,white);
+  // Fine panel joint through the white bands; subtle, not an ornamental stripe.
+  add(w*.16,.102,z0+sill/2,.020,.018,sill-.025,joint);
+  add(w*.16,.102,z1-head/2,.020,.018,head-.025,joint);
+ }
+ if(mode){
+  box(57.64,132.48,7.305,.95,.88,14.61,1,0,0,1,white);box(77.65,132.48,7.305,.95,.88,14.61,1,0,0,1,white);box(67.645,132.48,15.0,20.96,.88,.78,1,0,0,1,white);
+ }
+ count=xyz.length/6;gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(xyz),gl.STATIC_DRAW);xyz=[];note.textContent=labels[mode];draw();
+}
+function draw(){
+ const r=canvas.getBoundingClientRect(),pr=Math.min(window.devicePixelRatio||1,1.8);const cw=Math.max(1,Math.round(r.width*pr)),ch=Math.max(1,Math.round(r.height*pr));if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}gl.viewport(0,0,canvas.width,canvas.height);
+ const dark=window.matchMedia('(prefers-color-scheme: dark)').matches;gl.clearColor(dark?.14:.91,dark?.16:.93,dark?.17:.94,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),ce=Math.cos(elev),se=Math.sin(elev);gl.uniform3fv(loc.rightV,[-sy,cy,0]);gl.uniform3fv(loc.upV,[-se*cy,-se*sy,ce]);gl.uniform3fv(loc.camV,[ce*cy,ce*sy,se]);gl.uniform3fv(loc.target,target);
+ const aspect=canvas.width/canvas.height;let half=115/zoom;if(aspect<1.3)half*=1.3/aspect;gl.uniform2fv(loc.scale,[half*aspect,half]);
+ gl.drawArrays(gl.TRIANGLES,0,count);
+}
+const views={court:[-1.08,.48,1.35,[87,77,10]],opposite:[2.18,.48,1.39,[87,77,10]],long:[1.57,.065,2.0,[65,137,15]],top:[-1.57,1.565,1.13,[87,77,0]],detail:[1.52,.12,4.6,[66,153,14]],reset:[-1.08,.48,1.35,[87,77,10]]};
+root.querySelectorAll('[data-mode]').forEach(el=>el.addEventListener('click',()=>{mode=Number(el.dataset.mode);root.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===el)));build();}));
+root.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>{[yaw,elev,zoom,target]=views[el.dataset.view];draw();}));
+root.querySelectorAll('[data-zoom]').forEach(el=>el.addEventListener('click',()=>{zoom=Math.min(12,Math.max(.5,zoom*(el.dataset.zoom==='in'?1.25:.8)));draw();}));
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-drag[0])*.009;elev=Math.min(1.565,Math.max(.025,elev+(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY];draw();}});
+canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.min(12,Math.max(.5,zoom*Math.exp(-e.deltaY*.001)));draw();},{passive:false});
+new ResizeObserver(draw).observe(canvas);
+[yaw,elev,zoom,target]=views.reset;build();
+})().catch(error=>{console.error(error);const root=document.getElementById('kepz-3d');root.querySelector('canvas').style.display='none';const im=root.querySelector('#kepz-static');im.hidden=false;im.style.display='block';im.src='/assets/campus.webp';root.querySelector('#kepz-error').hidden=false;root.querySelectorAll('button').forEach(b=>b.disabled=true);});
