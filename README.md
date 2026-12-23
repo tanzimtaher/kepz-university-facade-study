@@ -1,27 +1,33 @@
 # KEPZ Tech University — façade study
 
-Thesis project by Raffia Afroz, with AI-assisted facade explorations. The site compares the native slab geometry, Option A, Option B, and three refinements (B1 deep shade, B2 framed light, B3 sculptural arrival).
+Thesis project by Rafia Afroz, with AI-assisted facade explorations. The site compares the native slab geometry, Option A, Option B, and three refinements (B1 deep shade, B2 framed light, B3 sculptural arrival).
 
 Vercel serves the dependency-free static contents of `public/`. The viewer uses WebGL2 with a software rasterizer fallback.
 
 ## Source and derived files
 
-- `public/source/AFROZ.skp` and `public/source/thesis lvl 8 Dwg.dwg`: original source CAD files from Raffia's Drive folder. `site-plan-original.webp`: attached photograph.
+- `public/source/AFROZ.skp` and `public/source/thesis lvl 8 Dwg.dwg`: original source CAD files from Rafia's Drive folder. `site-plan-original.webp`: attached photograph.
 - `public/assets/site-plan.svg` and `site-plan.dxf`: semantic hand-trace of the photographed drawing, not measured or georeferenced. DXF drawing units are unspecified.
 - `public/source/site-plan-interpretation.blend`: independent diagrammatic relief model; not the slab model.
 - `public/source/variant-*.blend`: editable Blender scenes, derived from the original slab geometry. Proposed facade dimensions require orientation, programme, detailing, thermal and structural verification.
 - `study/`: trace, export and render scripts, and proposed variant parameters. Render scripts expect geometry.json and output folders in their working directory; the deployed geometry.bin is gzip-compressed JSON.
 
-Raffia has given permission to publish the original thesis drawings and models. No general open-source or copyright licence is granted. Meier's buildings are precedents only; these are independent design interpretations, not works by Richard Meier.
+Rafia has given permission to publish the original thesis drawings and models. No general open-source or copyright licence is granted. Meier's buildings are precedents only; these are independent design interpretations, not works by Richard Meier.
 
 ## Concept C — Learning terraces
 
-Current design after Raffia's review of Option B. Default interactive view loads the compressed triangle mesh exported from the same Blender model used for the nine render views. The source slab elevations are shifted by +1.2192 m. Conceptual additions include multi-floor frames, terracotta shading, three capped junctions with intermediate learning terraces, two split-level courtyards, and a raised entry plaza with reflecting pools. The CAD site linework embedded in the SKP was recovered and approximately rotated/translated into slab coordinate space; the public/semi-public courtyard allocation is a working interpretation. The SVG diagrams are annotated concept drawings, not verified survey/construction drawings. Dimensions, support, fire egress, accessible circulation, rain protection and drainage need architectural coordination.
+Current design after Rafia's review of Option B. Default interactive view loads the compressed triangle mesh exported from the same Blender model used for the nine render views. The source slab elevations are shifted by +1.2192 m. Conceptual additions include multi-floor frames, terracotta shading, three capped junctions with intermediate learning terraces, two split-level courtyards, and a raised entry plaza with reflecting pools. The CAD site linework embedded in the SKP was recovered and approximately rotated/translated into slab coordinate space; the public/semi-public courtyard allocation is a working interpretation. The SVG diagrams are annotated concept drawings, not verified survey/construction drawings. Dimensions, support, fire egress, accessible circulation, rain protection and drainage need architectural coordination.
 
 Current model: `public/source/concept-C-learning-terraces.blend`. Renders, annotated plans, conceptual section and compressed mesh: `public/assets/concept-c/`. Earlier designs are retained as an archive.
 
 ## D1–D3 — Lines and planes
 
-Three alternative spatial compositions respond to Raffia's second critique. All use the original slab geometry and Concept C site design (+4 ft building datum), and add roof-plane completions and exterior framework for five highlighted junction groups. The roof plates are proposed architectural envelope, not additional enclosed floors. D1 uses continuous bronze ribbons, D2 asymmetrical terracotta/stone planes, D3 green porous screens. The roof comparison uses extracted source slab polygons, retaining the original roof skylight and the sloping perimeter. D2 is a working recommendation, not a final selection.
+Three alternative spatial compositions respond to Rafia's second critique. All use the original slab geometry and Concept C site design (+4 ft building datum), and add roof-plane completions and exterior framework for five highlighted junction groups. The roof plates are proposed architectural envelope, not additional enclosed floors. D1 uses continuous bronze ribbons, D2 asymmetrical terracotta/stone planes, D3 green porous screens. The roof comparison uses extracted source slab polygons, retaining the original roof skylight and the sloping perimeter. D2 is a working recommendation, not a final selection.
 
 Each option has an editable Blender file and a matching compressed triangle mesh, and six matched visualizations in `public/assets/compositions/`. Campus axonometric views are Blender Cycles renders; other views are depth-buffered shaded renders of the same exported actual geometry, with the elevation isolating the academic bar. The repository retains all previous options. Exact CAD registration, support, headroom, internal circulation, accessibility, egress, and drainage remain subject to architectural validation.
+
+## P1 — The Rising Forum
+
+Latest arrival study on D2 interlocking planes; native slab levels, completed interlock envelopes and two split-level courts are retained. The plaza has eight nominal 152.4 mm risers in four paired rises, broad intermediate landings, an approximately 28 m ceremonial stair, five reflecting basins, student seats, planting and a nominal 1:20 graded promenade with landings. The upper terrace meets the +1.2192 m building datum. All plaza geometry is conceptual; CAD registration, route clearances, drainage, basin hydraulics, water safety and structural support remain unverified.
+
+Model: `public/source/P1-rising-forum.blend`; render views, level diagrams, layout coordinates and compressed triangle mesh: `public/assets/rising-forum/`. Generation scripts: `study/design_plaza.py` and `study/draw_plaza.py`.
