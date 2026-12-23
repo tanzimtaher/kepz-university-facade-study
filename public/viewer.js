@@ -40,7 +40,7 @@ function tree(x,y,height=5.5){
  for(let i=0;i<10;i++){tri([x,y,z+height*.32],pts[i],pts[(i+1)%10],clr);tri([x,y,z-height*.27],pts[(i+1)%10],pts[i],clr);}
 }
 let mode=2,yaw=-1.08,elev=.42,zoom=1,target=[87,77,10];
-const labels=['Original source model · native slab and structural faces','A · regular white grid and window fins','B · deeper shade fins and recessed glazing'];
+const labels=['Original source model · native slab and structural faces','A · regular white grid and window fins','B · deeper shade fins and recessed glazing','B1 · stronger shade and deeper recess','B2 · wide framed glazed portal','B3 · sheltered sculptural arrival'];
 function build(){
  xyz=[];
  box(87,77,-.62,203,181,1,1,0,0,1,ground);
@@ -51,9 +51,10 @@ function build(){
  for(const [x,y] of [[42,116],[82,118],[43,104],[75,102],[100,76],[123,72],[111,52],[134,54],[9,50],[180,65],[180,90],[130,144],[4,72]])tree(x,y,5.5);
  const source=mode===0?original:proposal;for(let i=0;i<source.length;i+=3)xyz.push(source[i]/100,source[i+1]/100,source[i+2]/100,...concrete);
  if(mode)for(const b of data.bays){
-  const [x,y,dx,dy,nx,ny,w,z0,z1,type,lvl]=b,H=z1-z0;
+  const [x,y,dx,dy,nx,ny,w,z0,z1,sourceType,lvl]=b,H=z1-z0;
+  let type=sourceType;if(mode===4&&x>49&&x<85&&ny<-.90&&Math.abs(y-132.94)<.5&&lvl<4)type=2;
   const add=(u,dep,z,width,depth,height,color)=>box(x+u*dx+dep*nx,y+u*dy+dep*ny,z,width,depth,height,dx,dy,nx,ny,color);
-  const tropical=mode===2,shallow=type===1||type===2||type===5;
+  const tropical=mode>=2,shallow=type===1||type===2||type===5;
   if(type===3){add(0,-.12,(z0+z1)/2,w,.34,H,white);continue;}
   if(type===0){
    // Recessed ground floor, white pilotis and an opening at courtyard paths.
@@ -69,11 +70,11 @@ function build(){
    add(-w/2+.08,-.17,(z0+z1)/2,.15,.30,H,white);
    add(.0,-.19,(z0+z1)/2,.07,.19,H,frame);
    add(0,-.12,z1-.12,w,.28,.24,white);
-   if(tropical)add(0,.16,z1-.16,w,.78,.17,white);
+   if(tropical)add(0,.16,z1-.16,w,mode===3?1.12:.78,.17,white);
    continue;
   }
   let sill=shallow?.52:.92,head=shallow?.42:.49;
-  let recess=tropical?.42:.24, fin=tropical?(shallow?.65:1.10):(shallow?.32:.62);
+  let recess=mode===3?.62:tropical?.42:.24, fin=mode===3?(shallow?1:1.65):mode===4?(shallow?.42:.85):tropical?(shallow?.65:1.10):(shallow?.32:.62);
   if(type===5){sill=.48;head=.32;}
   add(0,-.06,z0+sill/2,w-.025,.30,sill,white);
   add(0,-.06,z1-head/2,w-.025,.30,head,white);
@@ -83,14 +84,21 @@ function build(){
   add(0,-recess+.07,z0+sill+(H-sill-head)*.64,w-.19,.12,.055,frame);
   add(-w/2+.16,fin/2-.12,(z0+sill+z1-head)/2,.19,fin,H-sill-head,white);
   if(tropical){
-   add(0,.25,z1-.20,w-.025,shallow?.70:1.10,.19,white);
+   add(0,.25,z1-.20,w-.025,mode===3?(shallow?1.1:1.55):(shallow?.70:1.10),.19,white);
   } else if(!shallow)add(0,.12,z1-.18,w-.025,.55,.16,white);
   // Fine panel joint through the white bands; subtle, not an ornamental stripe.
   add(w*.16,.102,z0+sill/2,.020,.018,sill-.025,joint);
   add(w*.16,.102,z1-head/2,.020,.018,head-.025,joint);
  }
  if(mode){
-  box(57.64,132.48,7.305,.95,.88,14.61,1,0,0,1,white);box(77.65,132.48,7.305,.95,.88,14.61,1,0,0,1,white);box(67.645,132.48,15.0,20.96,.88,.78,1,0,0,1,white);
+  const left=mode===4?48.6:57.64,right=mode===4?85.2:77.65,frameW=mode===4?1.45:mode===5?1.2:.95,depth=mode===4?1.35:mode===5?1.2:.88;
+  for(const x of [left,right])box(x,132.48,7.62,frameW,depth,15.24,1,0,0,1,white);
+  box((left+right)/2,132.48,15.0,right-left+frameW,depth,.90,1,0,0,1,white);
+  if(mode===5){
+   box(67.645,128.1,4.38,24,9,.42,1,0,0,1,white);
+   for(const x of [56.1,79.2])box(x,124.1,2.08,.60,.62,4.16,1,0,0,1,white);
+   for(const x of [55.9,79.4])box(x,130.9,7.55,.72,3.6,15.10,1,0,0,1,white);
+  }
  }
  count=xyz.length/6;mesh=new Float32Array(xyz);if(gl){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);}xyz=[];note.textContent=labels[mode];draw();
 }

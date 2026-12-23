@@ -1,14 +1,15 @@
-# KEPZ Tech University — Facade Study
+# KEPZ Tech University — façade study
 
-A static architectural study of Raffia Afroz's thesis slab model, exploring two Richard Meier–informed facade alternatives and selecting Option B for further climate-responsive experimentation.
+Thesis project by Raffia Afroz, with AI-assisted facade explorations. The site compares the native slab geometry, Option A, Option B, and three refinements (B1 deep shade, B2 framed light, B3 sculptural arrival).
 
-## Project structure
-- `public/index.html` — design process and renders.
-- `public/style.css` — responsive page.
-- `public/viewer.js` — interactive WebGL viewer with static fallback.
-- `public/assets/geometry.bin` — compressed JSON of extracted and derived mesh/parametric bay data; original CAD source files are not included.
-- `public/assets/*.webp` — derived architectural render images.
+Vercel serves the dependency-free static contents of `public/`. The viewer uses WebGL2 with a software rasterizer fallback.
 
-Run locally with `python3 -m http.server 8000 --directory public`. Modern WebGL2/DecompressionStream capable browser recommended. No backend or secrets required.
+## Source and derived files
 
-This is a conceptual study, not a verified construction design.
+- `public/source/AFROZ.skp` and `public/source/thesis lvl 8 Dwg.dwg`: original source CAD files from Raffia's Drive folder. `site-plan-original.webp`: attached photograph.
+- `public/assets/site-plan.svg` and `site-plan.dxf`: semantic hand-trace of the photographed drawing, not measured or georeferenced. DXF drawing units are unspecified.
+- `public/source/site-plan-interpretation.blend`: independent diagrammatic relief model; not the slab model.
+- `public/source/variant-*.blend`: editable Blender scenes, derived from the original slab geometry. Proposed facade dimensions require orientation, programme, detailing, thermal and structural verification.
+- `study/`: trace, export and render scripts, and proposed variant parameters. Render scripts expect geometry.json and output folders in their working directory; the deployed geometry.bin is gzip-compressed JSON.
+
+Raffia has given permission to publish the original thesis drawings and models. No general open-source or copyright licence is granted. Meier's buildings are precedents only; these are independent design interpretations, not works by Richard Meier.
