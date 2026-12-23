@@ -2,7 +2,10 @@
 const root=document.getElementById('kepz-3d'),canvas=root.querySelector('canvas'),note=root.querySelector('#kepz-note');
 const data=await fetch('/assets/geometry.bin').then(async r=>{if(!r.ok)throw new Error('Model data could not be loaded');return JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text())});
 const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true});
-if(!gl){root.querySelector('#kepz-error').hidden=false;canvas.style.display='none';const im=root.querySelector('#kepz-static');im.hidden=false;im.style.display='block';im.src='/assets/campus.webp';root.querySelectorAll('button').forEach(b=>b.disabled=true);return;}
+const ctx=gl?null:canvas.getContext('2d',{alpha:false});
+if(!gl&&!ctx)throw new Error('No graphics context available');
+let mesh=null,buf=null,loc={};
+if(ctx)root.querySelector('.live-label').innerHTML='<i></i> Compatibility mode';
 const vert=`#version 300 es
 precision highp float;
 in vec3 pos;in vec3 col;
@@ -15,10 +18,12 @@ precision highp float;
 in vec3 world;in vec3 tint;out vec4 outColor;
 void main(){vec3 n=normalize(cross(dFdx(world),dFdy(world)));vec3 light=normalize(vec3(-0.65,-0.5,0.95));float lum=.64+.36*max(dot(n,light),0.);float ao=.94+.06*clamp(world.z/12.,0.,1.);outColor=vec4(tint*lum*ao,1.);}`;
 function shader(kind,source){const s=gl.createShader(kind);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+if(gl){
 const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vert));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,frag));gl.linkProgram(program);gl.useProgram(program);
-const loc={};['rightV','upV','camV','target','scale'].forEach(k=>loc[k]=gl.getUniformLocation(program,k));
-const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);const p=gl.getAttribLocation(program,'pos'),c=gl.getAttribLocation(program,'col');gl.enableVertexAttribArray(p);gl.enableVertexAttribArray(c);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(c,3,gl.FLOAT,false,24,12);
+['rightV','upV','camV','target','scale'].forEach(k=>loc[k]=gl.getUniformLocation(program,k));
+buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);const p=gl.getAttribLocation(program,'pos'),c=gl.getAttribLocation(program,'col');gl.enableVertexAttribArray(p);gl.enableVertexAttribArray(c);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(c,3,gl.FLOAT,false,24,12);
 gl.enable(gl.DEPTH_TEST);
+}
 const decode=v=>new Int16Array(Uint8Array.from(atob(v),c=>c.charCodeAt(0)).buffer);const original=decode(data.base),proposal=decode(data.proposal);
 const ground=[.81,.82,.79],concrete=[.95,.95,.93],white=[.985,.979,.951],spandrel=[.94,.94,.91],glass=[.30,.45,.48],glazed=[.42,.57,.58],joint=[.74,.76,.75],frame=[.69,.74,.75],lawn=[.64,.72,.56],paving=[.84,.82,.76],shade=[.87,.88,.84];
 let xyz=[],count=0;
@@ -87,11 +92,42 @@ function build(){
  if(mode){
   box(57.64,132.48,7.305,.95,.88,14.61,1,0,0,1,white);box(77.65,132.48,7.305,.95,.88,14.61,1,0,0,1,white);box(67.645,132.48,15.0,20.96,.88,.78,1,0,0,1,white);
  }
- count=xyz.length/6;gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(xyz),gl.STATIC_DRAW);xyz=[];note.textContent=labels[mode];draw();
+ count=xyz.length/6;mesh=new Float32Array(xyz);if(gl){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);}xyz=[];note.textContent=labels[mode];draw();
 }
-function draw(){
- const r=canvas.getBoundingClientRect(),pr=Math.min(window.devicePixelRatio||1,1.8);const cw=Math.max(1,Math.round(r.width*pr)),ch=Math.max(1,Math.round(r.height*pr));if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}gl.viewport(0,0,canvas.width,canvas.height);
- const dark=window.matchMedia('(prefers-color-scheme: dark)').matches;gl.clearColor(dark?.14:.91,dark?.16:.93,dark?.17:.94,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+// A depth-buffered software rasterizer provides the same orbit and camera
+// controls when a device or browser does not expose WebGL.
+function drawSoftware(){
+ const w=canvas.width,h=canvas.height,im=ctx.createImageData(w,h),rgba=new Uint32Array(im.data.buffer),zbuf=new Float32Array(w*h);
+ rgba.fill(0xffeff1ed);zbuf.fill(-1e9);
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),ce=Math.cos(elev),se=Math.sin(elev),cx=ce*cy,cyv=ce*sy,cz=se,ux=-se*cy,uy=-se*sy,uz=ce;
+ let half=115/zoom,aspect=w/h;if(aspect<1.3)half*=1.3/aspect;
+ const scl=h/(2*half),ox=w/2,oy=h/2;
+ const px=[],py=[],pz=[];
+ const tx=target[0],ty=target[1],tz=target[2],v=mesh;
+ for(let i=0;i<v.length;i+=18){
+  for(let j=0;j<3;j++){let k=i+j*6,x=v[k]-tx,y=v[k+1]-ty,z=v[k+2]-tz;px[j]=ox+(-sy*x+cy*y)*scl;py[j]=oy-(ux*x+uy*y+uz*z)*scl;pz[j]=cx*x+cyv*y+cz*z;}
+  let minX=Math.max(0,Math.floor(Math.min(...px))),maxX=Math.min(w-1,Math.ceil(Math.max(...px))),minY=Math.max(0,Math.floor(Math.min(...py))),maxY=Math.min(h-1,Math.ceil(Math.max(...py)));
+  if(minX>maxX||minY>maxY)continue;
+  let ax=px[1]-px[0],ay=py[1]-py[0],bx=px[2]-px[0],by=py[2]-py[0],det=ax*by-ay*bx;if(Math.abs(det)<.005)continue;
+  let abx=v[i+6]-v[i],aby=v[i+7]-v[i+1],abz=v[i+8]-v[i+2],acx=v[i+12]-v[i],acy=v[i+13]-v[i+1],acz=v[i+14]-v[i+2];
+  let nx=aby*acz-abz*acy,ny=abz*acx-abx*acz,nz=abx*acy-aby*acx,l=Math.hypot(nx,ny,nz);if(l<1e-10)continue;
+  let sign=nx*cx+ny*cyv+nz*cz<0?-1:1;let lum=.65+.35*Math.max(0,sign*(-.52*nx-.4*ny+.76*nz)/l);
+  let color=(255<<24)|(Math.min(255,Math.round(v[i+5]*lum*255))<<16)|(Math.min(255,Math.round(v[i+4]*lum*255))<<8)|Math.min(255,Math.round(v[i+3]*lum*255));
+  const inv=1/det,dza=pz[1]-pz[0],dzb=pz[2]-pz[0];
+  for(let y=minY;y<=maxY;y++){
+   let ry=y+.5-py[0],rx=minX+.5-px[0],a=(rx*by-ry*bx)*inv,b=(ax*ry-ay*rx)*inv,da=by*inv,db=-ay*inv,idx=y*w+minX;
+   for(let x=minX;x<=maxX;x++,idx++,a+=da,b+=db){if(a>=-.001&&b>=-.001&&a+b<=1.001){let z=pz[0]+a*dza+b*dzb;if(z>zbuf[idx]){zbuf[idx]=z;rgba[idx]=color;}}}
+  }
+ }
+ ctx.putImageData(im,0,0);
+}
+let pending=false;
+function draw(){if(pending||!mesh)return;pending=true;requestAnimationFrame(()=>{pending=false;renderFrame();});}
+function renderFrame(){
+ const r=canvas.getBoundingClientRect(),pr=gl?Math.min(window.devicePixelRatio||1,1.8):Math.min(1,900/Math.max(r.width,1));const cw=Math.max(1,Math.round(r.width*pr)),ch=Math.max(1,Math.round(r.height*pr));if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+ if(!gl){drawSoftware();return;}
+ gl.viewport(0,0,canvas.width,canvas.height);
+ gl.clearColor(.91,.93,.94,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const cy=Math.cos(yaw),sy=Math.sin(yaw),ce=Math.cos(elev),se=Math.sin(elev);gl.uniform3fv(loc.rightV,[-sy,cy,0]);gl.uniform3fv(loc.upV,[-se*cy,-se*sy,ce]);gl.uniform3fv(loc.camV,[ce*cy,ce*sy,se]);gl.uniform3fv(loc.target,target);
  const aspect=canvas.width/canvas.height;let half=115/zoom;if(aspect<1.3)half*=1.3/aspect;gl.uniform2fv(loc.scale,[half*aspect,half]);
  gl.drawArrays(gl.TRIANGLES,0,count);
