@@ -2,7 +2,7 @@
 
 The portfolio home is `public/index.html`. The project categories are independent pages: Residence, High-rise, Urban, Housing, Institutions (School and Auditorium), Commercial (Hotel), and Thesis.
 
-The supplied portrait is the actual photo in `public/assets/portfolio/rafiya-afroz.webp`. The LinkedIn link is provided by the portfolio owner’s collaborator. No unverified employment, project, or academic credentials are included. Non-thesis categories are intentionally unpopulated until the corresponding project files are supplied.
+The professional portrait is the latest supplied photo in `public/assets/portfolio/rafiya-afroz.webp`. The About & CV page (`public/about.html`) presents résumé-derived professional experience, education, skills and interests. Personal identification, private contact information, reference contact details and conflicting résumé entries were omitted; the original résumé is not published. Non-thesis categories are intentionally unpopulated until the corresponding project files are supplied.
 
 The complete KEPZ thesis is under `public/thesis/`; its old routes redirect to the nested routes. All previous geometry, renders, drawings, links and 16 model options remain intact. Shared portfolio styling and navigation behaviour are in `public/portfolio.css` and `public/portfolio.js`. To add work, add project cards to the appropriate category page and put the approved project images and documents under a new folder in `public/assets/`. Empty category pages have noindex metadata until work is added.
 
